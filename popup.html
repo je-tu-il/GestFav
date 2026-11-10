@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Bookmark Assistant</title>
+  <style>
+    /* ── Reset & Base ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 420px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      color: #1a1a2e;
+      background: #f8f9fc;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { font-size: 15px; font-weight: 600; }
+    .header .subtitle { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+
+    /* ── Sections ── */
+    .section {
+      margin: 8px 12px;
+      background: white;
+      border-radius: 10px;
+      border: 1px solid #e8eaf0;
+      overflow: hidden;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 12px;
+      color: #4a4e69;
+      background: #f1f3f8;
+      border-bottom: 1px solid #e8eaf0;
+    }
+    .section-header:hover { background: #e8ebf4; }
+    .section-header .chevron {
+      transition: transform 0.2s;
+      font-size: 10px;
+    }
+    .section-header.collapsed .chevron { transform: rotate(-90deg); }
+    .section-body { padding: 12px 14px; }
+    .section-body.hidden { display: none; }
+
+    /* ── Form Elements ── */
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6c6f85;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    select, input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d1d5e0;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: inherit;
+      background: #fafbfd;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102,126,234,0.12);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .form-row { margin-bottom: 10px; }
+    .form-row:last-child { margin-bottom: 0; }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .inline-row .form-row { flex: 1; margin-bottom: 0; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border: none;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      width: 100%;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 12px rgba(102,126,234,0.35); }
+
+    .btn-secondary {
+      background: #eef0f7;
+      color: #4a4e69;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #e2e5f0; }
+
+    .btn-success {
+      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+      color: #1a1a2e;
+    }
+    .btn-success:hover:not(:disabled) { box-shadow: 0 4px 12px rgba(67,233,123,0.35); }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #dc2626;
+      font-size: 11px;
+      padding: 6px 10px;
+    }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* ── Status ── */
+    .status-bar {
+      margin: 8px 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      display: none;
+    }
+    .status-bar.visible { display: flex; align-items: center; gap: 8px; }
+    .status-bar.info { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+    .status-bar.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .status-bar.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .status-bar .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── API Key badge ── */
+    .api-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .api-badge.saved { background: #dcfce7; color: #16a34a; }
+    .api-badge.none { background: #fee2e2; color: #dc2626; }
+
+    /* ── Response Zone ── */
+    .response-textarea {
+      min-height: 100px;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .json-valid { border-color: #22c55e !important; }
+    .json-invalid { border-color: #ef4444 !important; }
+    .validation-msg {
+      font-size: 11px;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .validation-msg.valid { color: #16a34a; }
+    .validation-msg.invalid { color: #dc2626; }
+
+    /* ── Log ── */
+    .log-area {
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    .log-entry {
+      padding: 3px 0;
+      border-bottom: 1px solid #f1f3f8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-entry .icon { font-size: 12px; }
+    .log-entry a {
+      color: #667eea;
+      text-decoration: none;
+      font-size: 11px;
+    }
+    .log-entry a:hover { text-decoration: underline; }
+
+    .empty-state {
+      text-align: center;
+      color: #9ca3af;
+      font-style: italic;
+      padding: 16px 0;
+    }
+
+    /* ── Folder Tree ── */
+    .folder-tree {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid #d1d5e0;
+      border-radius: 6px;
+      background: #fafbfd;
+      padding: 6px 0;
+    }
+    .tree-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12px;
+      line-height: 1.4;
+      transition: background 0.1s;
+    }
+    .tree-item:hover { background: #f1f3f8; }
+    .tree-item .toggle {
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      color: #9ca3af;
+      flex-shrink: 0;
+      border-radius: 3px;
+      transition: transform 0.15s, color 0.15s;
+    }
+    .tree-item .toggle:hover { color: #4a4e69; background: #e8eaf0; }
+    .tree-item .toggle.collapsed { transform: rotate(-90deg); }
+    .tree-item .toggle.no-children { visibility: hidden; }
+    .tree-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: #667eea;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .tree-item .folder-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tree-item .badge {
+      font-size: 9px;
+      background: #e8eaf0;
+      color: #6c6f85;
+      padding: 1px 5px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .tree-children { display: block; }
+    .tree-children.collapsed { display: none; }
+
+    .tree-toolbar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .tree-toolbar .mini-btn {
+      padding: 3px 8px;
+      border: 1px solid #d1d5e0;
+      border-radius: 5px;
+      font-size: 10px;
+      background: white;
+      color: #4a4e69;
+      cursor: pointer;
+      transition: all 0.1s;
+      white-space: nowrap;
+    }
+    .tree-toolbar .mini-btn:hover { background: #f1f3f8; border-color: #667eea; }
+    .tree-toolbar .selection-count {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    /* ── Review Cards ── */
+    #reviewSection { display: none; }
+    #reviewSection.visible { display: block; }
+    .review-summary {
+      font-size: 11px;
+      padding: 8px 10px;
+      background: #f1f3f8;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .review-summary .rs-badge {
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+    .rs-del { background: #fee2e2; color: #dc2626; }
+    .rs-dup { background: #fef3c7; color: #d97706; }
+    .rs-mov { background: #dbeafe; color: #2563eb; }
+    .review-cards {
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .review-card {
+      border: 1px solid #e8eaf0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fafbfd;
+      transition: all 0.2s;
+    }
+    .review-card.decided-approve {
+      border-left: 3px solid #22c55e;
+      background: #f0fdf4;
+    }
+    .review-card.decided-reject {
+      border-left: 3px solid #ef4444;
+      background: #fef2f2;
+      opacity: 0.75;
+    }
+    .review-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .review-type {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+    .type-delete { background: #fee2e2; color: #dc2626; }
+    .type-duplicate { background: #fef3c7; color: #d97706; }
+    .type-move { background: #dbeafe; color: #2563eb; }
+    .review-card .r-title {
+      font-weight: 600;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+    .review-card .r-url {
+      font-size: 10px;
+      color: #667eea;
+      word-break: break-all;
+      margin-top: 2px;
+      max-height: 28px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .review-card .r-detail {
+      font-size: 11px;
+      color: #4a4e69;
+      margin-top: 4px;
+    }
+    .review-card .r-reason {
+      font-size: 11px;
+      color: #6c6f85;
+      font-style: italic;
+      margin-top: 4px;
+    }
+    .review-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .rbtn {
+      padding: 5px 12px;
+      border: 1px solid #d1d5e0;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      background: white;
+      transition: all 0.12s;
+    }
+    .rbtn:hover { background: #f1f3f8; }
+    .rbtn.active.approve { background: #dcfce7; color: #16a34a; border-color: #86efac; }
+    .rbtn.active.reject { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+    .review-items {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: white;
+      border-radius: 6px;
+      border: 1px solid #e8eaf0;
+    }
+    .review-items label {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 4px 0;
+      font-size: 11px;
+      cursor: pointer;
+      text-transform: none;
+      font-weight: normal;
+      color: #1a1a2e;
+      letter-spacing: 0;
+      line-height: 1.4;
+    }
+    .review-items input[type="radio"] {
+      margin-top: 2px;
+      accent-color: #667eea;
+      flex-shrink: 0;
+    }
+    .review-items .dup-url {
+      font-size: 9px;
+      color: #9ca3af;
+      word-break: break-all;
+    }
+
+    /* ── Diff View ── */
+    .diff-view {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      border-top: 1px solid #e8eaf0;
+      padding-top: 10px;
+    }
+    .diff-col {
+      flex: 1;
+      border: 1px solid #e8eaf0;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: white;
+    }
+    .diff-header {
+      background: #f1f3f8;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      border-bottom: 1px solid #e8eaf0;
+    }
+    .diff-content {
+      padding: 6px;
+      overflow-y: auto;
+      max-height: 250px;
+      font-size: 10px;
+    }
+    .diff-node {
+      padding: 2px 4px;
+      margin-bottom: 2px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .diff-folder { font-weight: 600; margin-top: 4px; color: #4a4e69; cursor: pointer; user-select: none; }
+    .diff-folder:hover { color: #1e1b4b; background: #f8fafc; }
+    .diff-folder-chevron { display: inline-block; width: 14px; font-size: 10px; transition: transform 0.2s; }
+    .diff-folder.collapsed .diff-folder-chevron { transform: rotate(-90deg); }
+    .diff-children { overflow: hidden; }
+    .diff-children.collapsed { display: none; }
+    .diff-item { padding-left: 12px; }
+    
+    .diff-added { background: #dcfce7; color: #166534; }
+    .diff-removed { background: #fee2e2; color: #991b1b; text-decoration: line-through; }
+    .diff-moved { background: #fef3c7; color: #92400e; }
+    .diff-unchanged { color: #6c6f85; }
+    
+    .diff-icon { display: inline-block; width: 12px; margin-right: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <div class="header">
+    <div>
+      <h1>🔖 AI Bookmark Assistant</h1>
+      <div class="subtitle">Organisez vos favoris avec l'IA</div>
+    </div>
+  </div>
+
+  <!-- ── Status Bar ── -->
+  <div id="statusBar" class="status-bar">
+    <div class="spinner" id="statusSpinner"></div>
+    <span id="statusText"></span>
+  </div>
+
+  <!-- ── Section: Settings ── -->
+  <div class="section">
+    <div class="section-header" data-target="settingsBody">
+      ⚙️ Paramètres API
+      <span class="chevron">▼</span>
+    </div>
+    <div class="section-body" id="settingsBody">
+      <div class="form-row">
+        <label for="apiProvider">Fournisseur</label>
+        <select id="apiProvider">
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="apiModel">Modèle</label>
+        <select id="apiModel"></select>
+      </div>
+      <div class="form-row">
+        <label for="apiKeyInput">Clé API</label>
+        <input type="password" id="apiKeyInput" placeholder="Collez votre clé API ici…">
+      </div>
+      <div class="form-row" style="display:flex; align-items:center; gap:8px;">
+        <button class="btn btn-secondary" id="btnSaveKey" style="flex:1;">💾 Sauvegarder</button>
+        <button class="btn btn-danger" id="btnDeleteKey" style="flex:0 0 auto;">🗑️ Supprimer</button>
+        <span id="apiBadge" class="api-badge none">✗ Aucune clé</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section: Workspace ── -->
+  <div class="section">
+    <div class="section-header" data-target="workspaceBody">
+      📂 Espace de travail
+      <span class="chevron">▼</span>
+    </div>
+    <div class="section-body" id="workspaceBody">
+      <div class="form-row">
+        <label>Dossiers source des favoris</label>
+        <div class="tree-toolbar">
+          <button class="mini-btn" id="btnSelectAll" title="Tout cocher">☑ Tout</button>
+          <button class="mini-btn" id="btnDeselectAll" title="Tout décocher">☐ Rien</button>
+          <button class="mini-btn" id="btnExpandAll" title="Tout déplier">▼ Déplier</button>
+          <button class="mini-btn" id="btnCollapseAll" title="Tout replier">▶ Replier</button>
+          <span class="selection-count" id="selectionCount">0 sélectionné(s)</span>
+        </div>
+        <div class="folder-tree" id="folderTree">
+          <div class="empty-state">Chargement…</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="promptProfileSelect">Profil d'instructions</label>
+        <div style="display: flex; gap: 5px;">
+          <select id="promptProfileSelect" class="form-control" style="flex: 1;"></select>
+          <button id="btnSaveProfile" class="btn btn-secondary" title="Enregistrer comme nouveau profil">💾</button>
+          <button id="btnDeleteProfile" class="btn btn-secondary" title="Supprimer le profil" style="color: #ef4444;">🗑️</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="userPrompt">Instructions pour l'IA (Modifiables)</label>
+        <textarea id="userPrompt" placeholder="Ex: Trie ces favoris par catégorie et supprime les doublons…"></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnCopyPayload">📋 Copier Payload</button>
+        <button class="btn btn-success" id="btnExecuteApi" disabled>🚀 Exécuter via API</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section: Response ── -->
+  <div class="section">
+    <div class="section-header" data-target="responseBody">
+      📥 Réponse (Clipboard Workflow)
+      <span class="chevron">▼</span>
+    </div>
+    <div class="section-body" id="responseBody">
+      <div class="form-row">
+        <label for="responseTextarea">Collez la réponse JSON de l'IA</label>
+        <textarea id="responseTextarea" class="response-textarea" placeholder="Collez la réponse JSON ici… (Ctrl+V)"></textarea>
+        <div id="validationMsg" class="validation-msg"></div>
+      </div>
+      <button class="btn btn-success" id="btnImportResponse" disabled>📥 Importer la réponse</button>
+    </div>
+  </div>
+
+  <!-- ── Section: Review ── -->
+  <div class="section" id="reviewSection">
+    <div class="section-header" data-target="reviewBody">
+      🔍 Revue des modifications proposées
+      <span class="chevron">▼</span>
+    </div>
+    <div class="section-body" id="reviewBody">
+      <div class="review-summary" id="reviewSummary"></div>
+      <div class="review-cards" id="reviewCards">
+        <div class="empty-state">Aucune modification à valider</div>
+      </div>
+      <div class="diff-view" id="diffView" style="display: none;">
+        <div class="diff-col">
+          <div class="diff-header">Avant (Sélection)</div>
+          <div class="diff-content" id="diffLeft"></div>
+        </div>
+        <div class="diff-col">
+          <div class="diff-header">Après (Aperçu)</div>
+          <div class="diff-content" id="diffRight"></div>
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top: 10px;">
+        <button class="btn btn-secondary" id="btnToggleDiff" style="flex:1;">👁️ Voir Diff</button>
+        <button class="btn btn-success" id="btnConfirmReview" disabled style="flex:2;">✅ Confirmer et importer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section: Log ── -->
+  <div class="section">
+    <div class="section-header" data-target="logBody">
+      📋 Résultats
+      <span class="chevron">▼</span>
+    </div>
+    <div class="section-body" id="logBody">
+      <div class="log-area" id="logArea">
+        <div class="empty-state">Aucune opération effectuée</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
