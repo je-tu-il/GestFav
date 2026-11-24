@@ -507,14 +507,21 @@
     .diff-unchanged { color: #6c6f85; }
     
     .diff-icon { display: inline-block; width: 12px; margin-right: 4px; }
-  </style>
+  
+    body { width: min(420px, 100vw); color: #23314b; }
+    .header { background: #354d82; }
+    .header h1 { font-size: 1.125rem; letter-spacing: -.025em; }
+    .section-header { width: 100%; min-height: 44px; text-align: left; font: inherit; font-weight: 650; border: 0; border-bottom: 1px solid #dbe1ee; }
+    :where(button, input, textarea, select, a):focus-visible { outline: 2px solid #385aa0; outline-offset: 2px; }
+    .section-header:focus-visible { outline-offset: -3px; }
+</style>
 </head>
 <body>
 
   <!-- ── Header ── -->
   <div class="header">
     <div>
-      <h1>🔖 AI Bookmark Assistant</h1>
+      <h1>Assistant de favoris</h1>
       <div class="subtitle">Organisez vos favoris avec l'IA</div>
     </div>
   </div>
@@ -527,10 +534,10 @@
 
   <!-- ── Section: Settings ── -->
   <div class="section">
-    <div class="section-header" data-target="settingsBody">
+    <button type="button" class="section-header" data-target="settingsBody" aria-controls="settingsBody" aria-expanded="true">
       ⚙️ Paramètres API
       <span class="chevron">▼</span>
-    </div>
+    </button>
     <div class="section-body" id="settingsBody">
       <div class="form-row">
         <label for="apiProvider">Fournisseur</label>
@@ -557,10 +564,10 @@
 
   <!-- ── Section: Workspace ── -->
   <div class="section">
-    <div class="section-header" data-target="workspaceBody">
+    <button type="button" class="section-header" data-target="workspaceBody" aria-controls="workspaceBody" aria-expanded="true">
       📂 Espace de travail
       <span class="chevron">▼</span>
-    </div>
+    </button>
     <div class="section-body" id="workspaceBody">
       <div class="form-row">
         <label>Dossiers source des favoris</label>
@@ -596,10 +603,10 @@
 
   <!-- ── Section: Response ── -->
   <div class="section">
-    <div class="section-header" data-target="responseBody">
+    <button type="button" class="section-header" data-target="responseBody" aria-controls="responseBody" aria-expanded="true">
       📥 Réponse (Clipboard Workflow)
       <span class="chevron">▼</span>
-    </div>
+    </button>
     <div class="section-body" id="responseBody">
       <div class="form-row">
         <label for="responseTextarea">Collez la réponse JSON de l'IA</label>
@@ -612,10 +619,10 @@
 
   <!-- ── Section: Review ── -->
   <div class="section" id="reviewSection">
-    <div class="section-header" data-target="reviewBody">
+    <button type="button" class="section-header" data-target="reviewBody" aria-controls="reviewBody" aria-expanded="true">
       🔍 Revue des modifications proposées
       <span class="chevron">▼</span>
-    </div>
+    </button>
     <div class="section-body" id="reviewBody">
       <div class="review-summary" id="reviewSummary"></div>
       <div class="review-cards" id="reviewCards">
@@ -640,10 +647,10 @@
 
   <!-- ── Section: Log ── -->
   <div class="section">
-    <div class="section-header" data-target="logBody">
+    <button type="button" class="section-header" data-target="logBody" aria-controls="logBody" aria-expanded="true">
       📋 Résultats
       <span class="chevron">▼</span>
-    </div>
+    </button>
     <div class="section-body" id="logBody">
       <div class="log-area" id="logArea">
         <div class="empty-state">Aucune opération effectuée</div>

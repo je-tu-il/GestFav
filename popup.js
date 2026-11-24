@@ -142,8 +142,9 @@ function initCollapsibleSections() {
       const targetId = header.getAttribute('data-target');
       const body = document.getElementById(targetId);
       if (body) {
-        body.classList.toggle('hidden');
-        header.classList.toggle('collapsed');
+        const collapsed = body.classList.toggle('hidden');
+        header.classList.toggle('collapsed', collapsed);
+        header.setAttribute('aria-expanded', String(!collapsed));
       }
     });
   });
